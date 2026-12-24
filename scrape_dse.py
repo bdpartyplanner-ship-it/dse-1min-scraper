@@ -5,7 +5,7 @@ import requests
 from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright
 
-WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbyoSf8fF2UOCSyPT2sok-r_0TigLEBomXgjHqfy6oqdGzvTXUM5CzyYqHus61ctMZHyDg/exec"
+WEBHOOK_URL = "https://google.com"
 CACHE_FILE = "prev_cache.json"
 
 dhaka_tz = timezone(timedelta(hours=6))
@@ -38,24 +38,39 @@ with sync_playwright() as p:
 
             for row in rows:
                 cells = [c.inner_text().strip().replace(",", "") for c in row.query_selector_all("td")]
-                if len(cells) >= 7:
-                    raw_ticker = cells[0] if re.match(r"^[A-Z0-9&-]{2,15}$", cells[0]) else (cells[1] if len(cells) > 1 else "")
-                    ticker = raw_ticker.strip()
-                    if not ticker or ticker in ("TRADING", "CODE", "DSEX", "DSES", "DS30"):
-                        continue
+                if len(cells) < 7:
+                    continue
 
-                    nums = []
-                    for val in cells:
-                        try:
-                            nums.append(float(val))
-                        except ValueError:
-                            pass
+                # Find the exact cell index containing the Ticker (must have at least 1 letter A-Z)
+                ticker = ""
+                ticker_idx = -1
+                for idx in range(min(3, len(cells))):
+                    candidate = cells[idx].strip()
+                    if re.match(r"^(?=.*[A-Z])[A-Z0-9&-]{2,15}$", candidate) and candidate not in ("TRADING", "CODE", "DSEX", "DSES", "DS30"):
+                        ticker = candidate
+                        ticker_idx = idx
+                        break
 
-                    if len(nums) >= 4:
-                        price = nums[0] if nums[0] > 0 else (nums[3] if len(nums) > 3 else 0)
-                        cum_vol = int(nums[-1]) if nums[-1] >= 0 else 0
-                        if price > 0:
-                            parsed_stocks.append({"ticker": ticker, "price": price, "vol": cum_vol})
+                if not ticker:
+                    continue
+
+                # Collect numeric columns ONLY after the Ticker column (skips the '#' serial column)
+                nums = []
+                for val in cells[ticker_idx + 1:]:
+                    clean_val = val.replace("%", "").strip()
+                    try:
+                        nums.append(float(clean_val))
+                    except ValueError:
+                        pass
+
+                if len(nums) >= 4:
+                    ltp = nums[0]
+                    close_fallback = nums[3] if len(nums) > 3 else 0.0
+                    price = ltp if ltp > 0 else close_fallback
+                    cum_vol = int(round(nums[-1])) if nums[-1] >= 0 else 0
+
+                    if price > 0:
+                        parsed_stocks.append({"ticker": ticker, "price": price, "vol": cum_vol})
 
             if len(parsed_stocks) > 50:
                 print(f"Successfully parsed {len(parsed_stocks)} scrips from {url}")
