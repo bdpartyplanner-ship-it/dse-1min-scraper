@@ -23,8 +23,8 @@ with sync_playwright() as p:
     page = context.new_page()
 
     sources = [
-        "https://dse.com.bd",
-        "https://amarstock.com"
+        "https://dse.com.bd" + "/markets/latest-share-price?sort=ltp",
+        "https://amarstock.com" + "/latest-share-price"
     ]
 
     for url in sources:
@@ -41,25 +41,23 @@ with sync_playwright() as p:
                 if len(cells) < 7:
                     continue
 
-                # Find the exact cell index containing the Ticker (must have at least 1 letter A-Z)
                 ticker = ""
                 ticker_idx = -1
                 for idx in range(min(3, len(cells))):
-                    candidate = cells[idx].strip()
-                    if re.match(r"^(?=.*[A-Z])[A-Z0-9&-]{2,15}$", candidate) and candidate not in ("TRADING", "CODE", "DSEX", "DSES", "DS30"):
-                        ticker = candidate
+                    first_line = cells[idx].splitlines()[0].strip() if cells[idx] else ""
+                    if re.match(r"^(?=.*[A-Z])[A-Z0-9&-]{2,15}$", first_line) and first_line not in ("TRADING", "CODE", "DSEX", "DSES", "DS30"):
+                        ticker = first_line
                         ticker_idx = idx
                         break
 
                 if not ticker:
                     continue
 
-                # Collect numeric columns ONLY after the Ticker column (skips the '#' serial column)
                 nums = []
                 for val in cells[ticker_idx + 1:]:
-                    clean_val = val.replace("%", "").strip()
+                    first_num = val.splitlines()[0].replace("%", "").strip() if val else ""
                     try:
-                        nums.append(float(clean_val))
+                        nums.append(float(first_num))
                     except ValueError:
                         pass
 
