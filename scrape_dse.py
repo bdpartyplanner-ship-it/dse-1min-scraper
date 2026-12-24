@@ -5,7 +5,8 @@ import requests
 from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright
 
-WEBHOOK_URL = "https://google.com" + "AKfycbyoSf8fF2UOCSyPT2sok-r_0TigLEBomXgjHqfy6oqdGzvTXUM5CzyYqHus61ctMZHyDg/exec"
+WEBHOOK_URL = "https://" + "script." + "https://google.com"
+
 
 CACHE_FILE = "prev_cache.json"
 
