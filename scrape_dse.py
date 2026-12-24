@@ -10,6 +10,16 @@ CACHE_FILE = "prev_cache.json"
 
 dhaka_tz = timezone(timedelta(hours=6))
 now = datetime.now(dhaka_tz)
+
+# Run strictly Sun-Thu (weekday 6=Sun, 0=Mon, 1=Tue, 2=Wed, 3=Thu) between 10:00 AM and 2:30 PM Dhaka time
+if os.environ.get("GITHUB_EVENT_NAME") == "schedule":
+    is_trading_day = now.weekday() in (6, 0, 1, 2, 3)
+    current_minutes = now.hour * 60 + now.minute
+    is_trading_time = (10 * 60) <= current_minutes <= (14 * 60 + 30)
+    if not (is_trading_day and is_trading_time):
+        print(f"Outside DSE hours ({now.strftime('%a %H:%M')}). Skipping.")
+        exit(0)
+
 date_str = now.strftime("%Y-%m-%d")
 time_str = now.strftime("%H:%M:00")
 
@@ -111,7 +121,6 @@ for st in parsed_stocks:
 
     current_stocks[ticker] = {"price": price, "vol": cum_vol}
 
-    # Skip any row where 1-minute volume is 0
     if one_min_vol <= 0:
         continue
 
@@ -126,6 +135,6 @@ with open(CACHE_FILE, "w") as f:
 if csv_lines:
     payload = {"date": date_str, "csv": "\n".join(csv_lines) + "\n"}
     r = requests.post(WEBHOOK_URL, json=payload, timeout=30)
-    print(f"Sent {len(csv_lines)} active scrips -> Google Drive response: {r.text}")
+    print(f"Sent {len(csv_lines)} intraday scrips -> Google Drive response: {r.text}")
 else:
     print("No volume changes this minute (0 rows sent).")
