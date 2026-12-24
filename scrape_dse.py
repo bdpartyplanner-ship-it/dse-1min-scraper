@@ -67,7 +67,7 @@ with sync_playwright() as p:
                     price = ltp if ltp > 0 else close_fallback
                     cum_vol = int(round(nums[-1])) if nums[-1] >= 0 else 0
 
-                    if price > 0:
+                    if price > 0 and cum_vol > 0:
                         parsed_stocks.append({"ticker": ticker, "price": price, "vol": cum_vol})
 
             if len(parsed_stocks) > 50:
@@ -109,15 +109,23 @@ for st in parsed_stocks:
         open_p = price
         one_min_vol = cum_vol
 
+    current_stocks[ticker] = {"price": price, "vol": cum_vol}
+
+    # Skip any row where 1-minute volume is 0
+    if one_min_vol <= 0:
+        continue
+
     high_p = max(open_p, price)
     low_p = min(open_p, price)
-    current_stocks[ticker] = {"price": price, "vol": cum_vol}
 
     csv_lines.append(f"{ticker},{date_str},{time_str},{open_p:.2f},{high_p:.2f},{low_p:.2f},{price:.2f},{one_min_vol}")
 
 with open(CACHE_FILE, "w") as f:
     json.dump({"date": date_str, "stocks": current_stocks}, f)
 
-payload = {"date": date_str, "csv": "\n".join(csv_lines) + "\n"}
-r = requests.post(WEBHOOK_URL, json=payload, timeout=30)
-print(f"Sent {len(csv_lines)} scrips -> Google Drive response: {r.text}")
+if csv_lines:
+    payload = {"date": date_str, "csv": "\n".join(csv_lines) + "\n"}
+    r = requests.post(WEBHOOK_URL, json=payload, timeout=30)
+    print(f"Sent {len(csv_lines)} active scrips -> Google Drive response: {r.text}")
+else:
+    print("No volume changes this minute (0 rows sent).")
