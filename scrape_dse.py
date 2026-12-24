@@ -5,7 +5,7 @@ import requests
 from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright
 
-WEBHOOK_URL = "https://google.com"
+WEBHOOK_URL = "https://google.com" + "AKfycbyoSf8fF2UOCSyPT2sok-r_0TigLEBomXgjHqfy6oqdGzvTXUM5CzyYqHus61ctMZHyDg/exec"
 CACHE_FILE = "prev_cache.json"
 
 dhaka_tz = timezone(timedelta(hours=6))
