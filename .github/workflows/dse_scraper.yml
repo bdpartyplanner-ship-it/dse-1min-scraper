@@ -1,0 +1,28 @@
+name: DSE 1-Min Scraper
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Runs every minute Sun-Thu during DSE trading hours (10:00 AM - 2:30 PM Dhaka = 04:00 - 08:30 UTC)
+    - cron: '* 4-8 * * 0-4'
+
+permissions:
+  contents: write
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests beautifulsoup4
+      - run: python scrape_dse.py
+      - name: Save 1-min volume cache
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add prev_cache.json
+          git diff --staged --quiet || git commit -m "Update cache"
+          git push
