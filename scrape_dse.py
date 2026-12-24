@@ -5,9 +5,7 @@ import requests
 from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright
 
-WEBHOOK_URL = "https://" + "script." + "https://google.com"
-
-
+WEBHOOK_URL = os.environ["WEBHOOK_URL"]
 CACHE_FILE = "prev_cache.json"
 
 dhaka_tz = timezone(timedelta(hours=6))
@@ -25,8 +23,8 @@ with sync_playwright() as p:
     page = context.new_page()
 
     sources = [
-        "https://dse.com.bd" + "/markets/latest-share-price?sort=ltp",
-        "https://amarstock.com" + "/latest-share-price"
+        "https://dse.com.bd",
+        "https://amarstock.com"
     ]
 
     for url in sources:
