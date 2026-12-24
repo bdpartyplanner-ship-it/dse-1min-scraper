@@ -18,7 +18,10 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install requests playwright && playwright install chromium
-      - run: python scrape_dse.py
+      - name: Run scraper
+        env:
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+        run: python scrape_dse.py
       - name: Save 1-min volume cache
         run: |
           git config user.name "github-actions"
